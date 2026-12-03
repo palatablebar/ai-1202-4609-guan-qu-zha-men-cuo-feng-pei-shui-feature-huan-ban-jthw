@@ -19,6 +19,9 @@ class SluiceGateRankedEntry:
     hyd_qstart: int = -1
     hyd_qend: int = -1
     hyd_members: Tuple[str, ...] = field(default_factory=tuple)
+    hyd_feature_digest: str = ""
+    hyd_feature_version: int = 0
+    hyd_feature_schema: str = ""
 
     def serialize_hyd_entry(self) -> Dict[str, Any]:
         hyd_out: Dict[str, Any] = {
@@ -36,6 +39,12 @@ class SluiceGateRankedEntry:
             "decision_reason": self.hyd_dec_reason,
             "ood_rejected": self.hyd_ood,
         }
+        if self.hyd_feature_digest:
+            hyd_out["feature_lock"] = {
+                "feature_version": int(self.hyd_feature_version),
+                "feature_digest": self.hyd_feature_digest,
+                "schema_ver": self.hyd_feature_schema,
+            }
         if self.hyd_exp_arm:
             hyd_out["assigned_arm"] = self.hyd_exp_arm
         if self.hyd_quote:

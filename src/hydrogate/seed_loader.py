@@ -57,6 +57,7 @@ def load_hyd_baseline_seed(
                 "hyd_restriction_rules",
                 "hyd_telemetry_feed",
                 "hyd_issued_receipts",
+                "hyd_gate_feature_state",
                 "hyd_runtime_state",
             ):
                 conn.execute(f"DELETE FROM {tbl}")

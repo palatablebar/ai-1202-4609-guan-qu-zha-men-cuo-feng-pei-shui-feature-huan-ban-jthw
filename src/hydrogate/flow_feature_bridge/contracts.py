@@ -38,6 +38,8 @@ class SluiceGateResolvedSignal:
     hyd_schema_ver: str
     hyd_fb_reason: str = ""
     hyd_decay: float = 1.0
+    hyd_feature_digest: str = ""
+    hyd_feature_version: int = 0
 
     def serialize_hyd_signal(self) -> Dict[str, Any]:
         return {
@@ -49,6 +51,8 @@ class SluiceGateResolvedSignal:
             "schema_ver": self.hyd_schema_ver,
             "fallback_reason": self.hyd_fb_reason,
             "decay_factor": round(self.hyd_decay, 6),
+            "feature_digest": self.hyd_feature_digest,
+            "feature_version": self.hyd_feature_version,
         }
 
 

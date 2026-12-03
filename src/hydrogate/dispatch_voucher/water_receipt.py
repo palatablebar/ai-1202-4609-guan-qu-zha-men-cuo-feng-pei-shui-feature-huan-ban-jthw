@@ -2,7 +2,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Dict, List, Sequence
+from typing import Dict, List, Sequence, Tuple
 
 from hydrogate.dispatch_voucher.contracts import SluiceGateEditionVector, SluiceGateReceiptCheck
 
@@ -46,6 +46,36 @@ def hyd_compare_editions(
         hyd_bound_ed=hyd_bm,
         hyd_live_ed=hyd_lm,
     )
+
+
+def hyd_compare_gate_feature_locks(
+    hyd_bound_locks: Dict[str, Dict[str, object]],
+    hyd_live_locks: Dict[str, object],
+) -> Tuple[Tuple[str, ...], Dict[str, Dict[str, object]], Dict[str, Dict[str, object]]]:
+    """按回执覆盖的闸口逐把比对特征版本锁。
+
+    ``hyd_live_locks`` 的值可以是 ``SluiceGateFeatureLock``（带
+    ``serialize_hyd_lock``）或普通字典。返回漂移闸口 id 元组与可序列化的
+    绑定/现役锁快照，供核验结论与 409 响应体直接使用。
+    """
+    hyd_mismatch: List[str] = []
+    hyd_bound_view: Dict[str, Dict[str, object]] = {}
+    hyd_live_view: Dict[str, Dict[str, object]] = {}
+    for hyd_gid in sorted(hyd_bound_locks):
+        hyd_bound = dict(hyd_bound_locks[hyd_gid])
+        hyd_bound_view[hyd_gid] = hyd_bound
+        hyd_live = hyd_live_locks.get(hyd_gid)
+        if hyd_live is None:
+            hyd_live_view[hyd_gid] = {}
+            hyd_mismatch.append(hyd_gid)
+            continue
+        hyd_live_doc = hyd_live.serialize_hyd_lock() if hasattr(hyd_live, "serialize_hyd_lock") else dict(hyd_live)
+        hyd_live_view[hyd_gid] = hyd_live_doc
+        hyd_bound_ver = int(hyd_bound.get("feature_version", hyd_bound.get("gate_revision", 0)) or 0)
+        hyd_live_ver = int(hyd_live_doc.get("feature_version", hyd_live_doc.get("hyd_gate_revision", 0)) or 0)
+        if hyd_live_ver != hyd_bound_ver:
+            hyd_mismatch.append(hyd_gid)
+    return tuple(hyd_mismatch), hyd_bound_view, hyd_live_view
 
 
 def hyd_atomic_write_json(hyd_dst: Path, hyd_payload: Dict[str, object]) -> Path:

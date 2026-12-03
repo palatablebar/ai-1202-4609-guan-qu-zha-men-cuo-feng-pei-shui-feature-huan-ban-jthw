@@ -105,7 +105,19 @@ def _build_hyd_schema_statements() -> Tuple[str, ...]:
             hyd_editions_json TEXT NOT NULL,
             hyd_edition_digest TEXT NOT NULL,
             hyd_result_ids_json TEXT NOT NULL,
-            hyd_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            hyd_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            hyd_feature_locks_json TEXT NOT NULL DEFAULT '{}'
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS hyd_gate_feature_state (
+            sluice_id TEXT PRIMARY KEY,
+            hyd_gate_revision INTEGER NOT NULL DEFAULT 1,
+            hyd_feature_digest TEXT NOT NULL DEFAULT '',
+            hyd_active_schema TEXT NOT NULL DEFAULT 'v2',
+            hyd_canon_value TEXT NOT NULL DEFAULT '',
+            hyd_source_kind TEXT NOT NULL DEFAULT '',
+            hyd_updated_at TEXT NOT NULL
         )
         """,
         """
@@ -145,11 +157,24 @@ class IrrigationLedger:
         with self._hyd_conn:
             for ddl_sql in _build_hyd_schema_statements():
                 self._hyd_conn.execute(ddl_sql)
+            self._migrate_hyd_receipt_feature_locks()
             for slot_name in HYD_EDITION_SLOTS:
                 self._hyd_conn.execute(
                     "INSERT OR IGNORE INTO hyd_edition_ledger (hyd_domain_slot, hyd_generation, hyd_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _migrate_hyd_receipt_feature_locks(self) -> None:
+        """为旧版账本补齐回执闸口特征锁列（SQLite 不支持 ADD COLUMN IF NOT EXISTS）。"""
+        hyd_cols = {
+            str(row[1])
+            for row in self._hyd_conn.execute("PRAGMA table_info(hyd_issued_receipts)").fetchall()
+        }
+        if "hyd_feature_locks_json" not in hyd_cols:
+            self._hyd_conn.execute(
+                "ALTER TABLE hyd_issued_receipts ADD COLUMN hyd_feature_locks_json "
+                "TEXT NOT NULL DEFAULT '{}'"
+            )
 
     def fetch_hyd_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""
@@ -161,6 +186,7 @@ class IrrigationLedger:
             "restrictions": "hyd_restriction_rules",
             "telemetry_points": "hyd_telemetry_feed",
             "receipts": "hyd_issued_receipts",
+            "gate_feature_states": "hyd_gate_feature_state",
         }
         counts: Dict[str, int] = {}
         for label, tbl_name in table_map.items():

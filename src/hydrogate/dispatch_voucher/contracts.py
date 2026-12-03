@@ -28,6 +28,7 @@ class WaterVoucher:
     hyd_edition_digest: str
     hyd_item_ids: Tuple[str, ...] = field(default_factory=tuple)
     hyd_feedback_cnt: int = 0
+    hyd_feature_locks: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def serialize_hyd_receipt(self) -> Dict[str, Any]:
         return {
@@ -39,6 +40,7 @@ class WaterVoucher:
             "edition_digest": self.hyd_edition_digest,
             "item_ids": list(self.hyd_item_ids),
             "feedback_count": self.hyd_feedback_cnt,
+            "feature_locks": dict(self.hyd_feature_locks),
         }
 
 
@@ -50,6 +52,9 @@ class SluiceGateReceiptCheck:
     hyd_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     hyd_bound_ed: Dict[str, int] = field(default_factory=dict)
     hyd_live_ed: Dict[str, int] = field(default_factory=dict)
+    hyd_feature_mismatches: Tuple[str, ...] = field(default_factory=tuple)
+    hyd_bound_features: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    hyd_live_features: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def serialize_hyd_check(self) -> Dict[str, Any]:
         return {
@@ -59,4 +64,7 @@ class SluiceGateReceiptCheck:
             "mismatched_slots": list(self.hyd_mismatched),
             "bound_editions": dict(self.hyd_bound_ed),
             "live_editions": dict(self.hyd_live_ed),
+            "feature_mismatches": list(self.hyd_feature_mismatches),
+            "bound_feature_locks": dict(self.hyd_bound_features),
+            "live_feature_locks": dict(self.hyd_live_features),
         }
